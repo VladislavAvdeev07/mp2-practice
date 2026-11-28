@@ -42,4 +42,4 @@ public:
   };
 };
 
-#endif __POSTFIX_FORM_H__
+#endif
