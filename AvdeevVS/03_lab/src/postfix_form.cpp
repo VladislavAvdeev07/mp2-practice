@@ -1,8 +1,37 @@
 #include "postfix_form.h"
 
-bool ArExpression::isoperation(char c) const{
-  string operation = "+-*/";
-  return operation.find(c) != string::npos;
+ArExpression::~ArExpression() {
+  for (int i = 0; i < tokens.size(); i++) {
+    delete tokens[i];
+  }
+}
+
+ArExpression::ArExpression(ArExpression&& ae) {
+  this->expr = ae.expr;
+  for (int i = 0; i < ae.tokens.size(); i++) {
+    tokens.push_back(ae.tokens[i]);
+  }
+  ae.tokens.clear();
+  ae.expr.clear();
+}
+
+ArExpression& ArExpression::operator=(ArExpression&& ae) {
+  if (this == &ae) return *this;
+  this->expr = ae.expr;
+  for (int i = 0; i < tokens.size(); i++) {
+    delete tokens[i];
+  }
+  this->tokens.clear();
+  for (int i = 0; i < ae.tokens.size(); i++) {
+    tokens.push_back(ae.tokens[i]);
+  }
+  ae.tokens.clear();
+  ae.expr.clear();
+  return *this;
+}
+
+void ArExpression::Tokenization(const string& s) {
+
 }
 
 void ArExpression::Unique_Variables(set<char>& vars) const {

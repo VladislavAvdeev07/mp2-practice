@@ -2,6 +2,7 @@
 #define __POSTFIX_FORM_H__
 
 #include "stack.h"
+#include "token.h"
 #include <iostream>
 #include <vector>
 #include <string>
@@ -14,14 +15,21 @@ using namespace std;
 class ArExpression {
 
   string expr;
+  vector<Token*> tokens;
 
-  bool isoperation(char) const;
+  void Tokenization(const string&);
   void Vector_Filling(vector<pair<char, double>>&) const;
-  bool Mathematically_Correct(const string&) const;
-  void Unique_Variables(set<char>&) const;
+  bool Mathematically_Correct() const;
+  void Unique_Variables(set<string>&) const;
 
 public:
-  explicit ArExpression(const string&);
+  explicit ArExpression(const string&, const vector<Token*>&);
+  ~ArExpression();
+  ArExpression(const ArExpression&) = delete;
+  ArExpression(ArExpression&&) noexcept;
+  ArExpression& operator=(const ArExpression&) = delete;
+  ArExpression& operator=(ArExpression&&) noexcept;
+
   string GetPostfix() const;
   double Compute() const;
   friend istream& operator>>(istream& in, ArExpression& ae) {
