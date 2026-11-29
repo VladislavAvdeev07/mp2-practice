@@ -6,7 +6,7 @@ ArExpression::~ArExpression() {
   }
 }
 
-ArExpression::ArExpression(ArExpression&& ae) {
+ArExpression::ArExpression(ArExpression&& ae) noexcept {
   this->expr = ae.expr;
   for (int i = 0; i < ae.tokens.size(); i++) {
     tokens.push_back(ae.tokens[i]);
@@ -15,7 +15,7 @@ ArExpression::ArExpression(ArExpression&& ae) {
   ae.expr.clear();
 }
 
-ArExpression& ArExpression::operator=(ArExpression&& ae) {
+ArExpression& ArExpression::operator=(ArExpression&& ae) noexcept {
   if (this == &ae) return *this;
   this->expr = ae.expr;
   for (int i = 0; i < tokens.size(); i++) {
@@ -80,7 +80,12 @@ void ArExpression::Tokenization(const string& s) {
         if (isdigit(s[i]) || s[i] == '.') support += s[i];
         else throw invalid_argument("The expression have invalid constant");
       }
-      tokens.push_back(new TokenConstant(stod(support)));
+      //tokens.push_back(new TokenConstant(stod(support)));
+      istringstream iss(support);
+      iss.imbue(std::locale::classic()); 
+      double val;
+      iss >> val;
+      tokens.push_back(new TokenConstant(val));
       continue;
     }
 
@@ -89,9 +94,10 @@ void ArExpression::Tokenization(const string& s) {
   }
 }
 
-void ArExpression::Unique_Variables(set<char>& vars) const {
-  for (int i = 0; i < expr.size(); i++) {
-    if (isalpha(expr[i])) vars.insert(expr[i]);
+void ArExpression::Unique_Variables(set<string>& vars) const {
+  for (int i = 0; i < tokens.size(); i++) {
+    if (tokens[i]->isOperand())  
+      vars.insert(static_cast<const TokenOperand*>(tokens[i])->operand);
   }
 }
 
@@ -183,11 +189,11 @@ vector<const Token*> ArExpression::GetPostfix() const {
   return pf;
 }
 
-void ArExpression::Vector_Filling(vector<pair<char, double>>& vp) const {
+void ArExpression::Vector_Filling(vector<pair<string, double>>& vp) const {
   vp.clear();
-  set<char> vars;
+  set<string> vars;
   Unique_Variables(vars);
-  for (char c : vars) {
+  for (string c : vars) {
     vp.push_back({ c , 0.0 });
   }
   double value;
@@ -202,19 +208,19 @@ void ArExpression::Vector_Filling(vector<pair<char, double>>& vp) const {
 }
 
 double ArExpression::Compute() const {
-  vector<pair<char, double>> v;
+  vector<pair<string, double>> v;
   Vector_Filling(v);
-  if (v.size() == 0) throw invalid_argument("Vector of meanings is empty");
-  TStack<double> st(expr.size());
-  string pfex = GetPostfix();
+  //if (v.size() == 0) throw invalid_argument("Vector of meanings is empty");
+  TStack<double> st(tokens.size());
+  vector<const Token*> pfex = GetPostfix();
   for (int i = 0; i < pfex.size(); i++) {
-    if (isdigit(pfex[i])) {
-      st.push(pfex[i] - '0');
+    if (pfex[i]->isConstant()) {
+      st.push(static_cast<const TokenConstant*>(pfex[i])->value);
     }
-    else if (isalpha(pfex[i])) {
+    else if (pfex[i]->isOperand()) {
       bool found = false;
       for (int j = 0; j < v.size(); j++) {
-        if (v[j].first == pfex[i]) {
+        if (v[j].first == static_cast<const TokenOperand*>(pfex[i])->operand) {
           st.push(v[j].second);
           found = true;
           break;
@@ -223,34 +229,52 @@ double ArExpression::Compute() const {
       if (!found) throw invalid_argument("There is no required value");
     }
     else {
-      double arg1, arg2; 
-      if (!st.is_empty()) {
-        arg2 = st.top();
+      const TokenOperation* op_token = static_cast<const TokenOperation*>(pfex[i]);
+      if (op_token->priority == Unary) {
+        if (st.is_empty()) throw invalid_argument("Not enough operands for unary minus");
+        double arg = st.top();
         st.pop();
+        st.push(-arg);
       }
-      if (!st.is_empty()) {
-        arg1 = st.top();
-        st.pop();
-      }
-      switch (pfex[i]) {
+      else {
+        double arg1, arg2;
+        if (!st.is_empty()) {
+          arg2 = st.top();
+          st.pop();
+        }
+        if (!st.is_empty()) {
+          arg1 = st.top();
+          st.pop();
+        }
+        switch (static_cast<const TokenOperation*>(pfex[i])->operation) {
         case '+':
           st.push(arg1 + arg2);
-        break;
+          break;
         case '-':
-         st.push(arg1 - arg2);
+          st.push(arg1 - arg2);
           break;
         case '*':
           st.push(arg1 * arg2);
           break;
         case '/':
-          if(arg2 == 0.0) throw domain_error("Division by zero");
+          if (arg2 == 0.0) throw domain_error("Division by zero");
           st.push(arg1 / arg2);
-         break;
+          break;
         default:
           throw invalid_argument("Unknown operation");
-         break;
+          break;
         }
+      }
     }
   }
+  if (st.is_empty()) throw invalid_argument("Empty result");
   return st.top();
+}
+
+void ArExpression::PrintPostfix() const {
+  vector<const Token*> pf = GetPostfix();
+  for (int i = 0; i < pf.size(); i++) {
+    cout << pf[i]->GetText() << ' ';
+  }
+  cout << endl;
 }

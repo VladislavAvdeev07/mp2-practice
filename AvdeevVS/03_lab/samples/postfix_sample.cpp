@@ -27,7 +27,7 @@ int main()
     cout << "  after st1=st2 --> st1==st2? --> " << boolalpha << flag << endl;
 
     cout << endl << "================================================================" << endl;
-    cout << endl << " Тестирование работы с классом ArExpression:" << endl << endl;
+    cout << endl << " Тестирование работы с классом ArExpression with tokens:" << endl << endl;
     bool flag1 = true;
     while (flag1) {
       string ex;
@@ -35,7 +35,8 @@ int main()
       getline(cin, ex);
       if (ex.empty()) continue;
       ArExpression ae(ex);
-      cout << endl << " Постфиксная форма --> " << ae.GetPostfix()<< endl;
+      cout << endl << " Постфиксная форма: ";
+      ae.PrintPostfix();
       bool flag2 = true;
       cout << endl << " Будем вычислять значение? (1 - да, 0 - нет) --> " ;
       cin >> flag2;

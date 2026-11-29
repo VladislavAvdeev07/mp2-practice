@@ -32,9 +32,10 @@ struct TokenConstant : Token {
   double value;
   explicit TokenConstant(double d) :value(d) {};
   string GetText() const override { 
-    char buf[64];
-    snprintf(buf, sizeof(buf), "%.15g", value);
-    return string(buf);
+    ostringstream oss;
+    oss.imbue(std::locale::classic());
+    oss << std::setprecision(15) << value;
+    return oss.str();
   }
   bool isConstant() const override { return true; }
 };

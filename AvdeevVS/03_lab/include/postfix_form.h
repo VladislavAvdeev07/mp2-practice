@@ -9,6 +9,8 @@
 #include <cctype>
 #include <iomanip>
 #include <set>
+#include <sstream>
+#include <locale>
 
 using namespace std;
 
@@ -18,7 +20,7 @@ class ArExpression {
   vector<Token*> tokens;
 
   void Tokenization(const string&);
-  void Vector_Filling(vector<pair<char, double>>&) const;
+  void Vector_Filling(vector<pair<string, double>>&) const;
   bool Mathematically_Correct() const;
   void Unique_Variables(set<string>&) const;
 
@@ -31,6 +33,7 @@ public:
   ArExpression& operator=(ArExpression&&) noexcept;
 
   vector<const Token*> GetPostfix() const;
+  void PrintPostfix() const;
   double Compute() const;
   friend istream& operator>>(istream& in, ArExpression& ae) {
     string s;
@@ -45,7 +48,10 @@ public:
     return in;
   }
   friend ostream& operator<<(ostream& out, const ArExpression& ae) {
-    out << ae.expr;
+    //out << ae.expr;
+    for (int i = 0; i < ae.tokens.size(); i++) {
+      out << ae.tokens[i]->GetText();
+    }
     return out;
   };
 };
