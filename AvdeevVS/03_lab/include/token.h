@@ -4,6 +4,9 @@
 #include <iostream>
 #include <string>
 #include <cstdio>
+#include <sstream>
+#include <iomanip> 
+#include <locale>  
 
 using namespace std;
 
