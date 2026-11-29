@@ -30,8 +30,68 @@ ArExpression& ArExpression::operator=(ArExpression&& ae) {
   return *this;
 }
 
-void ArExpression::Tokenization(const string& s) {
+void ArExpression::Tokenization(const string& s_curr) {
+  string s;
+  for (int i = 0; i < s_curr.size(); i++) {
+    if (s_curr[i] != ' ') s += s_curr[i];
+  }
 
+  string op_and_br = "+-*/()";
+  for (int i = 0; i < s.size(); i++) {
+    if (s[i] == '(') {
+      tokens.push_back(new TokenOpenBracket()); 
+      continue;
+    }
+    if (s[i] == ')') {
+      tokens.push_back(new TokenCloseBracket()); 
+      continue;
+    }
+
+    if (s[i] == '*' || s[i] == '/') {
+      tokens.push_back(new TokenOperation(s[i], High));
+      continue;
+    }
+    if ((i == 0 || s[i - 1] == '(') && s[i] == '-') {
+      tokens.push_back(new TokenOperation(s[i], Unary));
+      continue;
+    }
+    else if (s[i] == '+' || s[i] == '-') {
+      tokens.push_back(new TokenOperation(s[i], Low));
+      continue;
+    }
+
+    if (isalpha(s[i]) || s[i] == '_') {
+      string support;
+      string op = "+-*/";
+      support += s[i];
+      while (i + 1 < s.size() && op.find(s[i + 1]) == string::npos && s[i + 1]!=')') {
+        i++;
+        if (isdigit(s[i]) || s[i] == '_' || isalpha(s[i])) support += s[i];
+        else throw invalid_argument("The expression have invalid identifier");
+      }
+      tokens.push_back(new TokenOperand(support));
+      continue;
+    }
+
+    if (isdigit(s[i])) {
+      int number_of_points = 0;
+      string support;
+      string op = "+-*/";
+      support += s[i];
+      while (i + 1 < s.size() && op.find(s[i + 1]) == string::npos && s[i + 1] != ')') {
+        i++;
+        if (s[i] == '.') number_of_points++;
+        if (number_of_points > 1) throw invalid_argument("The expression have invalid constant");
+        if (isdigit(s[i]) || s[i] == '.') support += s[i];
+        else throw invalid_argument("The expression have invalid constant");
+      }
+      tokens.push_back(new TokenConstant(stod(support)));
+      continue;
+    }
+
+    if(op_and_br.find(s[i]) == string::npos&&(!isalpha(s[i]))&&(!isdigit(s[i])))
+      throw invalid_argument("The expression is lexically incorrect");
+  }
 }
 
 void ArExpression::Unique_Variables(set<char>& vars) const {
