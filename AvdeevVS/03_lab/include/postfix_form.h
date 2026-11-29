@@ -23,14 +23,14 @@ class ArExpression {
   void Unique_Variables(set<string>&) const;
 
 public:
-  explicit ArExpression(const string&, const vector<Token*>&);
+  explicit ArExpression(const string&);
   ~ArExpression();
   ArExpression(const ArExpression&) = delete;
   ArExpression(ArExpression&&) noexcept;
   ArExpression& operator=(const ArExpression&) = delete;
   ArExpression& operator=(ArExpression&&) noexcept;
 
-  string GetPostfix() const;
+  vector<const Token*> GetPostfix() const;
   double Compute() const;
   friend istream& operator>>(istream& in, ArExpression& ae) {
     string s;

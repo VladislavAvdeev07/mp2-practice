@@ -30,12 +30,7 @@ ArExpression& ArExpression::operator=(ArExpression&& ae) {
   return *this;
 }
 
-void ArExpression::Tokenization(const string& s_curr) {
-  string s;
-  for (int i = 0; i < s_curr.size(); i++) {
-    if (s_curr[i] != ' ') s += s_curr[i];
-  }
-
+void ArExpression::Tokenization(const string& s) {
   string op_and_br = "+-*/()";
   for (int i = 0; i < s.size(); i++) {
     if (s[i] == '(') {
@@ -100,35 +95,36 @@ void ArExpression::Unique_Variables(set<char>& vars) const {
   }
 }
 
-bool ArExpression::Mathematically_Correct(const string& s)  const{
-  if (s.empty()) return false;
-  if (s.size() == 1 && !isalpha(s[0])) return false;
-  TStack<char> bracket(s.size());
+bool ArExpression::Mathematically_Correct()  const{
+  if (tokens.empty()) return false;
+  if (tokens.size() == 1 && !(tokens[0]->isOperand()||tokens[0]->isConstant())) return false;
+  TStack<char> bracket(tokens.size());
   string br = "()";
-  for (int i = 0; i < s.size(); i++) {      //bracketed sequence
-    if (!isalpha(s[i])&&(!isoperation(s[i])) && (br.find(s[i]) == string::npos))
-      return false;
-
-    if (s[i] == '(') bracket.push(s[i]);
-    if (s[i] == ')') {
+  for (int i = 0; i < tokens.size(); i++) {      //bracketed sequence
+    if (tokens[i]->isOpenBracket()) bracket.push('(');
+    if (tokens[i]->isCloseBracket()) {
       if (bracket.is_empty()) return false;
       bracket.pop();
     }
   }
   if (!bracket.is_empty()) return false;
   //------------------------------------
-  for (int i = 0; i < s.size()-1; i++) {    // AA | ++ | -- | ** | // | () | +) | -) | *) | /) | (+ | (* | (/
-    if (isoperation(s[i]) && isoperation(s[i+1])) return false;
-    if (isalpha(s[i])&& isalpha(s[i+1])) return false;
-    if (s[i] == '(' && s[i + 1] == ')') return false;
-    if (isoperation(s[i]) && s[i + 1] == ')') return false;
-    if (s[i] == '(' && isoperation(s[i + 1]) && s[i+1]!='-') return false;
-    if ((isalpha(s[i])||s[i]==')') && s[i + 1] == '(') return false;
-    if (s[i] == ')' && isalpha(s[i + 1])) return false;
+  for (int i = 0; i < tokens.size()-1; i++) { 
+    Token* curr = tokens[i], *next = tokens[i+1];
+    if (curr->isOperation() && next->isOperation()) return false;
+    if (curr->isOpenBracket() && next->isCloseBracket()) return false;
+    if (curr->isOperation() && next->isCloseBracket()) return false;
+    if (curr->isOpenBracket() && next->isOperation()
+      && static_cast<TokenOperation*>(next)->operation != '-') return false;
+    if ((curr->isConstant() || curr->isOperand() || curr->isCloseBracket())
+      && next->isOpenBracket()) return false;
+    if (curr->isCloseBracket() && (next->isConstant() 
+      ||next->isOperand())) return false;
    }
   //------------------------------------
-  if (isoperation(s[0]) && s[0] != '-') return false; //front and back of s
-  if (isoperation(s[s.size()-1])) return false;
+  if (tokens[0]->isOperation() 
+    && static_cast<TokenOperation*>(tokens[0])->operation != '-') return false; //front and back of tokens
+  if (tokens[tokens.size()-1]->isOperation()) return false;
   return true;
 }
 
@@ -138,51 +134,50 @@ ArExpression::ArExpression(const string& s) {
   for (int i = 0; i < s.size(); i++) {
     if (s[i] != ' ') s_clean += s[i];
   }
-  for (int i = 0; i < s_clean.size(); i++) {
+  /*for (int i = 0; i < s_clean.size(); i++) {
     s_clean[i] = toupper(s_clean[i]);
+  }*/
+  Tokenization(s_clean);
+  if (!Mathematically_Correct()) {
+    for (int i = 0; i < tokens.size(); i++) {
+      delete tokens[i];
+    }
+    throw invalid_argument("The expression is mathematically incorrect");
   }
-  if (!Mathematically_Correct(s_clean)) throw invalid_argument("The expression is mathematically incorrect");
   this->expr = s_clean;
 }
 
-string ArExpression::GetPostfix() const {
-  string umexpr = expr;
-  if (umexpr[0] == '-') umexpr = '0' + umexpr; //unary minus
-  for (int i = 0; i < umexpr.size() - 1; i++) {
-    if (umexpr[i] == '(' && umexpr[i + 1] == '-') umexpr.insert(i + 1, "0");
-  }
-
-  string pf;
-  pf.reserve(umexpr.size());
-  TStack<char> oper(umexpr.size());
-  for (int i = 0; i < umexpr.size(); i++) {
-    if (isalpha(umexpr[i]) || isdigit(umexpr[i])) pf += umexpr[i];
-    if (umexpr[i] == '(') oper.push(umexpr[i]);
-    if (umexpr[i] == '+' || umexpr[i] == '-') {
-      while (!oper.is_empty() && (oper.top() == '*' || oper.top() == '/'||
-        oper.top() == '+' || oper.top() == '-')) {
-        pf += oper.top();
+vector<const Token*> ArExpression::GetPostfix() const {
+  vector<const Token*> pf;
+  TStack<const Token*> oper(tokens.size());
+  for (int i = 0; i < tokens.size(); i++) {
+    if (tokens[i]->isOperand() || tokens[i]->isConstant()) pf.push_back(tokens[i]);
+    if (tokens[i]->isOpenBracket()) oper.push(tokens[i]);
+    if (tokens[i]->isCloseBracket()) {
+      while (!oper.is_empty() && !oper.top()->isOpenBracket()) {
+        pf.push_back(oper.top());
         oper.pop();
       }
-      oper.push(umexpr[i]);
+      if (!oper.is_empty() && oper.top()->isOpenBracket()) oper.pop();
     }
-    if (umexpr[i] == ')') {
-      while (!oper.is_empty() && oper.top() != '(') {
-        pf += oper.top();
-        oper.pop();
+    if (tokens[i]->isOperation()) {
+      Priority curr_priority = static_cast<const TokenOperation*>(tokens[i])->priority;
+      if (curr_priority == Unary)  oper.push(tokens[i]);
+      else {
+        while (!oper.is_empty() && oper.top()->isOperation()) {
+          Priority top_priority = static_cast<const TokenOperation*>(oper.top())->priority;
+          if (top_priority >= curr_priority) {
+            pf.push_back(oper.top());
+            oper.pop();
+          }
+          else break;
+        }
+        oper.push(tokens[i]);
       }
-      if (!oper.is_empty() && oper.top() == '(') oper.pop();
-    }
-    if (umexpr[i] == '*' || umexpr[i] == '/') {
-      while (!oper.is_empty() && (oper.top() == '*' || oper.top() == '/')) {
-        pf += oper.top();
-        oper.pop();
-      }
-      oper.push(umexpr[i]);
     }
   }
   while (!oper.is_empty()) {
-    pf += oper.top();
+    pf.push_back(oper.top());
     oper.pop();
    }
   return pf;
