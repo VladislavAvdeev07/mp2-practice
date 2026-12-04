@@ -19,7 +19,10 @@ class ArExpression {
   string expr;
   vector<Token*> tokens;
 
+  string GetOperandsToken(int& ,const string&);
+  double GetConstantsToken(int& , const string& );
   void Tokenization(const string&);
+
   void Vector_Filling(vector<pair<string, double>>&) const;
   bool Mathematically_Correct() const;
   void Unique_Variables(set<string>&) const;

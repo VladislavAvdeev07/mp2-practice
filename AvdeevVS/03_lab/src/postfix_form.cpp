@@ -17,7 +17,7 @@ ArExpression::ArExpression(ArExpression&& ae) noexcept {
 
 ArExpression& ArExpression::operator=(ArExpression&& ae) noexcept {
   if (this == &ae) return *this;
-  this->expr = ae.expr;
+  this->expr = ae.expr; 
   for (int i = 0; i < tokens.size(); i++) {
     delete tokens[i];
   }
@@ -28,6 +28,37 @@ ArExpression& ArExpression::operator=(ArExpression&& ae) noexcept {
   ae.tokens.clear();
   ae.expr.clear();
   return *this;
+}
+
+string ArExpression::GetOperandsToken(int& i, const string& s) {
+  string support;
+  static const string op = "+-*/";
+  support += s[i];
+  while (i + 1 < s.size() && op.find(s[i + 1]) == string::npos && s[i + 1] != ')') {
+    i++;
+    if (isdigit(s[i]) || s[i] == '_' || isalpha(s[i])) support += s[i];
+    else throw invalid_argument("The expression have invalid identifier");
+  }
+  return support;
+}
+
+double ArExpression::GetConstantsToken(int& i, const string& s) {
+  int number_of_points = 0;
+  string support;
+  static const string op = "+-/*";
+  support += s[i];
+  while (i + 1 < s.size() && op.find(s[i + 1]) == string::npos && s[i + 1] != ')') {
+    i++;
+    if (s[i] == '.') number_of_points++;
+    if (number_of_points > 1) throw invalid_argument("The expression have invalid constant");
+    if (isdigit(s[i]) || s[i] == '.') support += s[i];
+    else throw invalid_argument("The expression have invalid constant");
+  }
+  istringstream iss(support);
+  iss.imbue(std::locale::classic());
+  double val;
+  iss >> val;
+  return val;
 }
 
 void ArExpression::Tokenization(const string& s) {
@@ -41,7 +72,6 @@ void ArExpression::Tokenization(const string& s) {
       tokens.push_back(new TokenCloseBracket()); 
       continue;
     }
-
     if (s[i] == '*' || s[i] == '/') {
       tokens.push_back(new TokenOperation(s[i], High));
       continue;
@@ -54,41 +84,16 @@ void ArExpression::Tokenization(const string& s) {
       tokens.push_back(new TokenOperation(s[i], Low));
       continue;
     }
-
     if (isalpha(s[i]) || s[i] == '_') {
-      string support;
-      string op = "+-*/";
-      support += s[i];
-      while (i + 1 < s.size() && op.find(s[i + 1]) == string::npos && s[i + 1]!=')') {
-        i++;
-        if (isdigit(s[i]) || s[i] == '_' || isalpha(s[i])) support += s[i];
-        else throw invalid_argument("The expression have invalid identifier");
-      }
+      string support = GetOperandsToken(i, s);
       tokens.push_back(new TokenOperand(support));
       continue;
     }
-
     if (isdigit(s[i])) {
-      int number_of_points = 0;
-      string support;
-      string op = "+-*/";
-      support += s[i];
-      while (i + 1 < s.size() && op.find(s[i + 1]) == string::npos && s[i + 1] != ')') {
-        i++;
-        if (s[i] == '.') number_of_points++;
-        if (number_of_points > 1) throw invalid_argument("The expression have invalid constant");
-        if (isdigit(s[i]) || s[i] == '.') support += s[i];
-        else throw invalid_argument("The expression have invalid constant");
-      }
-      //tokens.push_back(new TokenConstant(stod(support)));
-      istringstream iss(support);
-      iss.imbue(std::locale::classic()); 
-      double val;
-      iss >> val;
+      double val = GetConstantsToken(i, s);
       tokens.push_back(new TokenConstant(val));
       continue;
     }
-
     if(op_and_br.find(s[i]) == string::npos&&(!isalpha(s[i]))&&(!isdigit(s[i])))
       throw invalid_argument("The expression is lexically incorrect");
   }
@@ -140,9 +145,6 @@ ArExpression::ArExpression(const string& s) {
   for (int i = 0; i < s.size(); i++) {
     if (s[i] != ' ') s_clean += s[i];
   }
-  /*for (int i = 0; i < s_clean.size(); i++) {
-    s_clean[i] = toupper(s_clean[i]);
-  }*/
   Tokenization(s_clean);
   if (!Mathematically_Correct()) {
     for (int i = 0; i < tokens.size(); i++) {
@@ -210,7 +212,6 @@ void ArExpression::Vector_Filling(vector<pair<string, double>>& vp) const {
 double ArExpression::Compute() const {
   vector<pair<string, double>> v;
   Vector_Filling(v);
-  //if (v.size() == 0) throw invalid_argument("Vector of meanings is empty");
   TStack<double> st(tokens.size());
   vector<const Token*> pfex = GetPostfix();
   for (int i = 0; i < pfex.size(); i++) {
