@@ -59,10 +59,10 @@ TEST(ArExpression, throws_when_create_expression_with_unknown_charecters)
     ASSERT_ANY_THROW(ArExpression ae(s));
 }
 
-TEST(ArExpression, throws_when_create_expression_with_two_letters_in_a_row)
+TEST(ArExpression, can_create_expression_with_two_letters_in_a_row)
 {
     string s = "AC+B";
-    ASSERT_ANY_THROW(ArExpression ae(s));
+    ASSERT_NO_THROW(ArExpression ae(s));
 }
 
 TEST(ArExpression, throws_on_unknown_character) {
@@ -181,48 +181,48 @@ TEST(ArExpression, postfix_form1_is_correct)
 {
     string s = "A+B-C";
     ArExpression ae(s);
-    ASSERT_EQ(ae.GetPostfix(), "AB+C-");
+    ASSERT_EQ(PostfixToString(ae.GetPostfix()), "AB+C-");
 }
 
 TEST(ArExpression, postfix_form2_is_correct)
 {
     string s = "-A";
     ArExpression ae(s);
-    ASSERT_EQ(ae.GetPostfix(), "0A-");
+    ASSERT_EQ(PostfixToString(ae.GetPostfix()), "A-");
 }
 
 TEST(ArExpression, postfix_form3_is_correct)
 {
     string s = "(A+B)*C/A";
     ArExpression ae(s);
-    ASSERT_EQ(ae.GetPostfix(), "AB+C*A/");
+    ASSERT_EQ(PostfixToString(ae.GetPostfix()), "AB+C*A/");
 }
 
 TEST(ArExpression, postfix_form4_is_correct)
 {
     string s = "A-B*(A-C)/(F-K)*S";
     ArExpression ae(s);
-    ASSERT_EQ(ae.GetPostfix(), "ABAC-*FK-/S*-");
+    ASSERT_EQ(PostfixToString(ae.GetPostfix()), "ABAC-*FK-/S*-");
 }
 
 TEST(ArExpression, postfix_form5_is_correct)
 {
     string s = "-A+B/(C-E)*R+I*(-E-R)";
     ArExpression ae(s);
-    ASSERT_EQ(ae.GetPostfix(), "0A-BCE-/R*+I0E-R-*+");
+    ASSERT_EQ(PostfixToString(ae.GetPostfix()), "A-BCE-/R*+IE-R-*+");
 }
 
 TEST(ArExpression, postfix_form6_is_correct)
 {
     string s = "(A*B+C)-(A/(F-G))-((A+B)*C)";
     ArExpression ae(s);
-    ASSERT_EQ(ae.GetPostfix(), "AB*C+AFG-/-AB+C*-");
+    ASSERT_EQ(PostfixToString(ae.GetPostfix()), "AB*C+AFG-/-AB+C*-");
 }
 
 TEST(ArExpression, postfix_form7_is_correct)
 {
     string s = "A+B/(-C*D)";
     ArExpression ae(s);
-    ASSERT_EQ(ae.GetPostfix(), "AB0CD*-/+");
+    ASSERT_EQ(PostfixToString(ae.GetPostfix()), "ABC-D*/+");
 }
 
