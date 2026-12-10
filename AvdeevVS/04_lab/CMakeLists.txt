@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.14)
 
-set(PROJECT_NAME postfix_form)
+set(PROJECT_NAME taskflow_sim)
 project(${PROJECT_NAME})
 
 set(CMAKE_CXX_STANDARD 17)
