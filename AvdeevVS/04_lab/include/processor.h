@@ -7,8 +7,8 @@
 
 using namespace std;
 
-const double LOWER_LIMIT = 0.0;
-const double UPPER_LIMIT = 1.0;
+const double P_LOWER_LIMIT = 0.0;
+const double P_UPPER_LIMIT = 1.0;
 
 class TProcessor {
   double rate;

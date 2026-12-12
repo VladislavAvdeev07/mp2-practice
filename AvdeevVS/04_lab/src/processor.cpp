@@ -1,7 +1,7 @@
 #include "processor.h"
 
 TProcessor::TProcessor(double r) {
-  if (r<LOWER_LIMIT || r>UPPER_LIMIT)
+  if (r<P_LOWER_LIMIT || r>P_UPPER_LIMIT)
     throw out_of_range("incorrect processor performance");
   this->rate = r;
   this->curr_id = -1;
