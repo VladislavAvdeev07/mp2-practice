@@ -93,5 +93,17 @@ public:
     return true;
   }
   bool operator!=(const TQueue<T>& q) const { return !(*this == q); }
+  friend ostream& operator<<(ostream& out, const TQueue& q) {
+    if (q.is_empty()) {
+      out << "[ ]";
+      return out;
+    }
+    out << "[ ";
+    for (int i = 0; i < q.count; i++) {
+      out << q.pMem[q.NextIndex(q.Li, i)] << ' ';
+    }
+    out << "]";
+    return out;
+  }
 };
 #endif
